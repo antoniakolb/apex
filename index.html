@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apex Solar Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: terse, engineered, confident — a hardware product page, not a pitch.
+   IDEA: an instrument panel. The rig is the hero; numbers read like a spec sheet.
+   PICTURE: the real CAD parts, full-bleed, lit by a moving sun, shadows on a bare floor.
+   COLOUR and TYPE: off-white and ink with hairlines, one signal orange #ff4d00 for the sun; Geist throughout, tight and large.
+   LAYOUT: giant wordmark over the 3D stage, a flat control strip, then hairline-ruled sections. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0c0c0c);--ink:light-dark(#0c0c0c,#efefec);--mute:light-dark(#6d6d6a,#8e8e8a);--line:light-dark(#d8d8d4,#262626);--soft:light-dark(#e9e9e6,#161616);--sun:#ff4d00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;font-feature-settings:"tnum" 0}
+h1,h2,h3{line-height:1.02;letter-spacing:-.035em;text-wrap:balance;margin:0;font-weight:700}
+h2{font-size:clamp(32px,4.6vw,52px)}p{max-width:62ch;margin:0}
+.band{padding:clamp(36px,6vw,96px) max(4vw,16px);border-top:1px solid var(--line)}.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.mute{color:var(--mute)}.s{font-size:13px}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;display:flex;gap:4px 22px;align-items:center;flex-wrap:wrap;padding:0 max(4vw,16px);min-height:56px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav b{font-weight:800;letter-spacing:-.04em;font-size:20px;margin-right:auto;display:flex;align-items:center;gap:8px}
+nav b i{width:10px;height:10px;border-radius:50%;background:var(--sun)}
+nav a{color:var(--mute);text-decoration:none;font-size:14px;font-weight:500;padding:14px 0}nav a:hover{color:var(--ink)}
+@media(max-width:600px){nav{gap:4px 12px}nav a{font-size:13px}nav b{font-size:18px}}
+</style>
+<nav><b><i></i>Apex</b><a href="#stage">Rig</a><a href="#day">Performance</a><a href="#twin">Twin</a><a href="#parts">Parts</a><a href="#print">Print</a></nav>
+
+<style>
+#stage{padding:0}
+.stagebox{position:relative;height:clamp(440px,74vh,760px);border-bottom:1px solid var(--line);overflow:hidden}
+#rig{position:absolute;inset:0}
+.mark{position:absolute;left:max(4vw,16px);bottom:clamp(26px,4.4vw,64px);pointer-events:none;z-index:2}
+.mark h1{font-size:clamp(96px,21vw,300px);font-weight:800;letter-spacing:-.075em;line-height:.78;margin-left:-.04em}
+.mark p{font-size:clamp(15px,1.5vw,18px);font-weight:500;margin:0 0 clamp(10px,1.5vw,18px) 2px;max-width:34ch}
+.hud{position:absolute;top:clamp(14px,2vw,28px);right:max(4vw,16px);display:grid;grid-template-columns:repeat(3,auto);gap:0;z-index:2;pointer-events:none;border-left:1px solid var(--line)}
+.hud div{padding:0 clamp(12px,1.6vw,22px);border-right:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:500}
+.hud b{display:block;color:var(--ink);font-size:clamp(24px,3vw,40px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.1}
+.hud .on b{color:var(--sun)}
+.topl{position:absolute;left:max(4vw,16px);top:clamp(14px,2vw,28px);z-index:2;display:flex;flex-direction:column;gap:12px;max-width:300px;pointer-events:none}
+.twinbox{border-left:1px solid var(--line);padding:0 0 0 clamp(12px,1.6vw,22px);font-size:12px;color:var(--mute);font-weight:500;line-height:1.3}.twinbox b{display:block;color:var(--ink);font-size:clamp(20px,2.2vw,28px);font-weight:600;letter-spacing:-.035em;line-height:1.15;margin-top:2px}.twinbox span{display:block;font-variant-numeric:tabular-nums;margin-top:2px}
+.cred{font-size:13px;font-weight:600;margin:0 0 8px 2px;color:var(--ink)}
+#hint{font-size:13px;font-weight:500;color:var(--mute);pointer-events:none;transition:opacity .6s;display:flex;align-items:center;gap:8px}#hint::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sun)}
+ .ldr{position:absolute;right:max(4vw,16px);bottom:clamp(20px,2.4vw,32px);z-index:2;width:220px;font-size:12px;color:var(--mute);font-weight:500;pointer-events:none}
+.ldr .lh{display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--line)}.ldr .lh b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.lg div{background:color-mix(in srgb,var(--bg) 70%,transparent);padding:6px 8px 8px;position:relative}.lg b{float:right;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.lg i{position:absolute;left:0;bottom:0;height:2px;background:var(--sun);width:0}
+.lf{padding-top:6px;font-size:12px;font-weight:600;color:var(--ink);letter-spacing:.02em}.lf.mv{color:var(--sun)}
+#rigload{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--mute)}
+.strip{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0;border-bottom:1px solid var(--line)}
+.strip>*{border-right:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px max(1.6vw,14px)}
+.strip>*:last-child{border-right:0}
+.ib{width:44px;height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);display:grid;place-items:center;border-radius:4px}
+.ib svg{width:14px;height:14px;fill:currentColor}
+.tl{flex-direction:column;align-items:stretch;gap:0}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;padding:0 2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;margin-top:-10px;background:var(--sun);border-radius:2px;border:0}
+input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--sun);border-radius:2px;border:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;padding:2px;gap:2px}
+.seg button{min-height:40px;padding:0 14px;border:0;background:none;border-radius:3px;font-size:14px;font-weight:500;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.k{flex-direction:column;align-items:stretch;gap:0;min-width:220px}
+.k label{font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:10px;padding-top:4px}
+.k label b{color:var(--ink);font-weight:600}
+.dt{flex-direction:column;align-items:stretch;gap:2px;font-size:12px;color:var(--mute);font-weight:500}.dt input{min-height:40px;border:1px solid var(--line);border-radius:4px;background:none;padding:0 10px;font-size:16px;color:var(--ink)}.dt span{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock{font-size:clamp(22px,2.4vw,30px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;min-width:3.2em}
+@media(max-width:860px){.strip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.strip .tlw{grid-column:1/-1;order:-1;border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:600px){.ldr{width:150px;bottom:auto;top:84px}.lg div{padding:5px 6px 7px}.topl{top:84px;max-width:calc(100% - 132px - 3 * max(4vw,16px))}.twinbox b{font-size:19px}#hint{display:none}.hud{left:max(4vw,16px);right:auto;border-left:0}.hud div:first-child{padding-left:0}.strip{grid-template-columns:minmax(0,1fr)}.strip>*{border-right:0;border-bottom:1px solid var(--line)}.k{min-width:0}}
+</style>
+<header id="stage">
+ <div class="stagebox">
+  <div class="fig" id="rig"><div id="rigload">Loading CAD…</div></div>
+  <div class="topl"><div class="twinbox">Digital twin<b>Cambridge, MA</b><span>42.37° N · 71.11° W</span></div>
+   <div id="hint">Drag the sun across the sky, or let it run</div></div>
+  <div class="hud"><div>Sun<b id="r-sun">90°</b></div><div>Tilt<b id="r-tilt">0°</b></div><div class="on">Output<b id="r-pow">100%</b></div></div>
+  <div class="ldr" aria-label="Simulated serial output"><div class="lh"><span>Pico serial</span><span>twin</span></div>
+   <div class="lg"><div id="s-top">Top<b>0 V</b><i></i></div><div id="s-bot">Bottom<b>0 V</b><i></i></div><div id="s-err">Error<b>+0.0000</b></div><div id="s-ang">Angle<b>90.0</b></div></div><div class="lf" id="s-stat">HOLDING</div></div>
+  <div class="mark"><div class="cred">ECE 155 Final Project · Alex Ko and Antonia Kolb</div><p>Single-axis solar tracker. A micro servo turns the panel to follow the sun from sunrise to sunset.</p><h1>Apex</h1></div>
+ </div>
+ <div class="strip">
+  <div class="tlw" style="gap:14px"><button class="ib" id="play" aria-label="Play day" aria-pressed="false"></button><span class="clock" id="clock">12:00</span>
+   <div class="tl" style="flex:1;padding:0;border:0"><input type="range" id="time" min="6" max="18" step="0.01" value="12" aria-label="Time of day"><div class="ticks" id="ticks"></div></div></div>
+  <div><div class="seg" role="group" aria-label="Panel mode"><button data-mode="track" aria-pressed="true">Tracking</button><button data-mode="fixed" aria-pressed="false">Fixed</button></div></div>
+  <div class="dt"><label for="date">Cambridge, MA</label><input type="date" id="date"><span id="dayinfo"></span></div>
+  <div class="k"><input type="range" id="gain" min="1" max="40" step="1" value="12" aria-label="Controller gain Kp"><label for="gain">Controller gain <b id="kv">Kp 12</b></label></div>
+ </div>
+</header>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);margin-top:clamp(24px,3vw,40px);align-items:start}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
+#chart{min-height:340px}
+.big{font-size:clamp(64px,9vw,128px);font-weight:700;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums}
+.big sup{font-size:.35em;vertical-align:top;letter-spacing:-.02em;margin-left:4px;color:var(--sun)}
+.rows{margin-top:28px;border-top:1px solid var(--line)}
+.rows>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rows .bar{grid-column:1/-1;height:4px;background:var(--soft)}.rows .bar i{display:block;height:100%;transition:width .25s}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--mute);margin-top:10px}.key i{display:inline-block;width:14px;height:2px;margin-right:6px;vertical-align:middle}
+@media(max-width:860px){.two,.head{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="day"><div class="wrap">
+ <div class="head"><h2>Tracking vs. fixed</h2><p class="mute">A flat panel only catches the sun well around midday. Apex keeps the cell turned toward it, so mornings and afternoons count too. Pick a date above to compare seasons. The servo's 60–120° range caps the tilt at ±30°, so early mornings and late afternoons are where the gain is lost.</p></div>
+ <div class="two">
+  <div><div class="fig" id="chart"><svg id="csvg" role="img" aria-label="Relative panel output over the day"></svg></div>
+   <div class="key"><span><i style="background:var(--sun)"></i>Ideal tracking</span><span><i style="background:var(--ink)"></i>Apex, our controller</span><span><i style="background:var(--mute)"></i>Fixed flat</span></div></div>
+  <div><div class="big" id="gainpct">52<sup>%</sup></div><p class="mute" style="margin-top:10px">more energy per day than a flat panel</p>
+   <div class="rows" id="bars"></div>
+   <p class="s mute" style="margin-top:16px">Model: real sun path over Cambridge, MA on the date picked above, clear sky, no air-mass or refraction losses, axle running north–south, servo 60–120° (tilt ±30°), our controller at the Kp set above. Real gains will be lower.</p></div>
+ </div>
+</div></section>
+
+<style>
+.bench{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(20px,3vw,48px);margin-top:clamp(24px,3vw,40px)}
+.plist{border-top:1px solid var(--line)}
+.plist button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;width:100%;min-height:52px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px;font-weight:500;align-items:center}
+.plist button span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.plist button:hover{background:var(--soft)}
+.plist button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.plist button[aria-pressed=true] span{color:inherit;opacity:.7}
+#pview{height:clamp(340px,52vh,520px);background:var(--soft);border-radius:4px}
+.tools{position:absolute;right:10px;top:10px;z-index:2}
+.pinfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;margin-top:16px;align-items:baseline}
+.pinfo h3{font-size:clamp(24px,2.6vw,32px)}.pinfo p{grid-column:1/-1;color:var(--mute)}
+@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}.plist{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border:1px solid var(--line);border-radius:4px}.plist button{flex:none;width:auto;border-bottom:0;border-right:1px solid var(--line);scroll-snap-align:start}}
+</style>
+<style>
+#twin .two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+#tchart{min-height:340px}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+.cmp th,.cmp td{padding:10px 0;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp th{font-weight:500;color:var(--mute);font-size:12px}.cmp td:first-child,.cmp th:first-child{text-align:left;white-space:normal;padding-right:12px}
+.cmp td.r{color:var(--sun);font-weight:600}.cmp td.na{color:var(--mute)}
+.scn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:18px}
+.scn label{font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}.scn label b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.load{margin-top:clamp(24px,3vw,40px);border-top:1px solid var(--line);padding-top:20px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,48px)}
+.load textarea{width:100%;min-height:170px;font:13px/1.5 ui-monospace,Menlo,monospace;padding:12px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink);resize:vertical}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.btn2{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:4px;background:none;font-size:14px;font-weight:500}
+.btn2.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn2 input{display:none}label.btn2{display:inline-flex;align-items:center;cursor:pointer}
+.per{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.per input{width:84px;min-height:44px;border:1px solid var(--line);border-radius:4px;background:none;padding:0 10px;font-size:16px}
+#tmsg{font-size:13px;margin-top:10px;min-height:20px}
+.fmt{font-size:13px;color:var(--mute)}.fmt code{font:12px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--soft);padding:1px 5px;border-radius:3px}
+.law{font:13px/1.6 ui-monospace,Menlo,monospace;background:var(--soft);border-radius:4px;padding:12px 14px;margin:14px 0 0;color:var(--ink);overflow-x:auto;white-space:pre}
+@media(max-width:860px){#twin .two,.load{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="twin"><div class="wrap">
+ <div class="head"><h2>Digital twin vs. real</h2><p class="mute">The twin runs our Pico controller line for line. Shine a lamp at the panel from one side, copy the Serial Monitor output, and paste it below: the twin replays the same test from the same start and the two step responses are compared.</p></div>
+ <div class="two">
+  <div><div class="fig" id="tchart"><svg id="tsvg" role="img" aria-label="Servo angle over time, twin versus real"></svg></div>
+   <div class="key"><span><i style="background:var(--mute)"></i>Lamp direction</span><span><i style="background:var(--ink)"></i>Twin</span><span><i style="background:var(--sun);height:6px;width:6px;border-radius:50%"></i>Real (logged)</span></div>
+   <div class="law">angle += clamp(Kp · e, ±2°)   if |e| > 0.02
+e = (top − bottom)/(top + bottom) − offset
+angle ∈ [60°, 120°] · loop ≈ 0.16 s</div></div>
+  <div>
+   <table class="cmp"><thead><tr><th></th><th>Twin</th><th>Real</th></tr></thead><tbody id="cmpb"></tbody></table>
+   <div class="scn">
+    <label for="sc-start">Start angle <b id="sv-start">70°</b></label><label for="sc-lamp">Lamp at <b id="sv-lamp">110°</b></label>
+    <input type="range" id="sc-start" min="60" max="120" step="1" value="70"><input type="range" id="sc-lamp" min="40" max="140" step="1" value="110">
+    <label for="sc-g">LDR sensitivity G <b id="sv-g">0.45</b></label><span></span>
+    <input type="range" id="sc-g" min="0.05" max="1.5" step="0.05" value="0.45"><span></span>
+   </div>
+   <p class="s mute" id="fitnote" style="margin-top:10px">Twin only: set the test above, or load a real log to fit the lamp angle and G to it.</p>
+  </div>
+ </div>
+ <div class="load">
+  <div><textarea id="tcsv" spellcheck="false" aria-label="Paste the Serial Monitor output" placeholder="TOP: 1.912 V | BOTTOM: 1.204 V | ERROR: +0.2268 | ANGLE: 72.0 | INCREASING&#10;TOP: 1.903 V | BOTTOM: 1.221 V | ERROR: +0.2181 | ANGLE: 74.0 | INCREASING&#10;…"></textarea>
+   <div class="btns"><button class="btn2 pri" id="tgo">Compare</button><label class="btn2">Open log file<input type="file" id="tfile" accept=".csv,.txt,.log,text/csv,text/plain"></label><button class="btn2" id="tclear">Clear</button>
+    <label class="per" for="tper">Loop period <input type="number" id="tper" min="0.02" max="5" step="0.01" value="0.16"> s</label></div>
+   <div id="tmsg" class="mute" role="status">No real data loaded yet.</div></div>
+  <div class="fmt"><p style="margin-bottom:8px">Paste the lines our code prints, as they are. Calibration lines are skipped.</p>
+   <p>The Pico prints no clock, so each line is one loop: the default period is the 0.15 s sleep plus about 10 ms of reading and printing. Time it once and set it here.</p>
+   <p style="margin-top:8px">Also accepted: <code>time_s,angle</code> rows. Your data stays in this browser.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="parts"><div class="wrap">
+ <div class="head"><h2>Seven parts. All printed.</h2><p class="mute">Meshed live from the original STEP files. Select a part to inspect it.</p></div>
+ <div class="bench">
+  <div class="plist" id="plist"></div>
+  <div>
+   <div class="fig" id="pview"><div class="tools seg"><button id="wire" aria-pressed="false">Wire</button><button id="spin" aria-pressed="true">Spin</button></div></div>
+   <div class="pinfo"><h3 id="pname">—</h3><span class="num" id="pdims"></span><p id="prole"></p></div>
+  </div>
+ </div>
+</div></section>
+
+<style>
+.spec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:clamp(24px,3vw,40px)}
+.spec div{padding:16px 16px 16px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);font-weight:500}
+.spec b{display:block;color:var(--ink);font-size:clamp(20px,2.2vw,28px);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+#gview{height:clamp(340px,58vh,600px);background:#0c0c0c;border-radius:4px;margin-top:24px}
+.gbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+@media(max-width:700px){.spec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="print"><div class="wrap">
+ <div class="head"><h2>Base plate, layer by layer</h2><p class="mute">Toolpath read straight from the PrusaSlicer G-code. At 230 × 190 mm the plate nearly fills the MK4S's 250 × 210 mm bed.</p></div>
+ <div class="spec">
+  <div>Print time<b>4 h 44 m</b></div><div>Filament<b>177 g PLA</b></div><div>Layers<b>35 × 0.2 mm</b></div><div>Material cost<b>$4.50</b></div>
+  <div>Infill<b>25% grid</b></div><div>Nozzle / bed<b>220 / 60 °C</b></div><div>Perimeters<b>2</b></div><div>Profile<b>0.20 Structural</b></div>
+ </div>
+ <div class="fig" id="gview"></div>
+ <div class="gbar"><button class="ib" id="gplay" aria-label="Play print" aria-pressed="false"></button>
+  <input type="range" id="glayer" min="1" max="35" step="1" value="35" aria-label="Layer" style="flex:1;min-width:160px">
+  <span class="num" id="glab" style="font-weight:500">35 / 35 · 7.0 mm</span></div>
+ <div class="legend" id="legend"></div>
+</div></section>
+
+<footer class="band s mute"><div class="wrap" style="display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between"><span><b style="color:var(--ink);font-weight:800;letter-spacing:-.04em">Apex</b> · ECE 155 Final Project · Alex Ko and Antonia Kolb</span><span>Rig layout is a concept arrangement of the parts. Performance figures come from the model above, not measurements.</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), D2R=Math.PI/180, LIM=30;
+const PLAY='<svg viewBox="0 0 14 14"><path d="M2 1l11 6-11 6z"/></svg>',PAUSE='<svg viewBox="0 0 14 14"><path d="M2 1h4v12H2zM8 1h4v12H8z"/></svg>';
+$('#play').innerHTML=PLAY;$('#gplay').innerHTML=PLAY;
+const b64=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+const ROLE={'Base Plate':'Foundation plate, 7 mm thick. Everything else bolts to it.','Stand':'Passive upright that carries the free end of the tilt axle.','Servo Mount':'Upright with a pocket for the servo motor.','Pivot Mount':'Bearing block linking the panel holder to the axle.','Gripper':'Horn adapter. The servo turns it, and it turns the panel.','Panel Holder - Base':'Tray the solar cell sits in, with holes for wiring.','Panel Holder - Cover':'Frame that clamps the cell into the tray.'};
+const NAME=n=>n.replace('Pivot Mount - Pivot Mount','Pivot Mount');
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+async function getJSON(url,onp){const r=await fetch(url);if(!r.ok)throw new Error(r.status);const tot=+r.headers.get('Content-Length')||0;const rd=r.body.getReader();let got=0,ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;onp&&onp(got,tot)}const all=new Uint8Array(got);let o=0;for(const c of ch){all.set(c,o);o+=c.length}return JSON.parse(new TextDecoder().decode(all))}
+
+function view(el,{bg=null,shadow=false}={}){
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:bg===null});r.setPixelRatio(Math.min(devicePixelRatio,2));
+ r.outputEncoding=THREE.sRGBEncoding;if(shadow){r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap}
+ el.appendChild(r.domElement);const sc=new THREE.Scene();if(bg!==null)sc.background=new THREE.Color(bg);
+ const cam=new THREE.PerspectiveCamera(32,1,1,5000);cam.up.set(0,0,1);
+ const ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;
+ let vis=true;new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(el);
+ const fit=()=>{const w=el.clientWidth,h=el.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+ const ro=new ResizeObserver(fit);ro.observe(el);fit();
+ const v={r,sc,cam,ctl,tick:null};
+ (function loop(t){requestAnimationFrame(loop);if(!vis)return;v.tick&&v.tick(t);ctl.update();r.render(sc,cam)})(0);
+ return v}
+function geo(p){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(b64(p.v,Float32Array),3));
+ g.setAttribute('normal',new THREE.BufferAttribute(b64(p.n,Int8Array),3,true));g.setIndex(new THREE.BufferAttribute(b64(p.i,Uint32Array),1));return g}
+const mat=(c,r=.6)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:.02});
+
+/* ---------- sun model ---------- */
+/* Real sun for Cambridge, MA (Harvard Yard). Low-precision solar position (about 0.01° in declination), clock time in America/New_York.
+   Axle assumed to run north–south, so the panel tilts east–west. World axes: +x north, +y east, +z up. */
+const LAT=42.3736,LON=-71.1097;
+function nyOffset(y,m,d){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date(Date.UTC(y,m-1,d,12)));return +p.find(q=>q.type==='hour').value-12}
+ catch(_){const sun=(mo,k)=>{const f=new Date(Date.UTC(y,mo-1,1)).getUTCDay();return 1+(7-f)%7+7*(k-1)};const md=m*100+d;return md>=300+sun(3,2)&&md<1100+sun(11,1)?-4:-5}}
+function sunENU(y,m,d,h,tz){const jd0=367*y-Math.floor(7*(y+Math.floor((m+9)/12))/4)+Math.floor(275*m/9)+d+1721013.5;
+ const n=jd0+(h-tz)/24-2451545,L=(280.46+.9856474*n)%360,g=((357.528+.9856003*n)%360)*D2R,lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g))*D2R,eps=(23.439-4e-7*n)*D2R;
+ const ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam)),dec=Math.asin(Math.sin(eps)*Math.sin(lam));
+ const gmst=((18.697374558+24.06570982441908*n)%24+24)%24,ha=(gmst*15+LON)*D2R-ra,la=LAT*D2R;
+ const x=Math.sin(dec)*Math.cos(la)-Math.cos(dec)*Math.cos(ha)*Math.sin(la),y2=-Math.cos(dec)*Math.sin(ha),z=Math.sin(dec)*Math.sin(la)+Math.cos(dec)*Math.cos(ha)*Math.cos(la);
+ return{x,y:y2,z,el:Math.asin(Math.max(-1,Math.min(1,z)))/D2R}}
+const DAY={};let scache=new Map();
+function setDay(y,m,d){const tz=nyOffset(y,m,d);Object.assign(DAY,{y,m,d,tz});scache=new Map();let rise=null,set=null,best=-99;
+ for(let t=0;t<24;t+=.01){const s=sunENU(y,m,d,t,tz);if(s.el>0){if(rise===null)rise=t;set=t}if(s.el>best){best=s.el;DAY.noon=t}}
+ if(rise===null){rise=11;set=13}DAY.rise=rise;DAY.set=set;DAY.maxEl=best;DAY.t0=Math.floor((rise-.25)*4)/4;DAY.t1=Math.ceil((set+.25)*4)/4}
+const sunAt=t=>{const k=Math.round(t*100);let v=scache.get(k);if(!v){v=sunENU(DAY.y,DAY.m,DAY.d,k/100,DAY.tz);scache.set(k,v)}return v};
+const ideal=t=>{const s=sunAt(t);return Math.atan2(-s.y,s.z)/D2R};
+const target=t=>{const s=sunAt(t);if(s.el<=0)return t<DAY.noon?-LIM:LIM;return Math.max(-LIM,Math.min(LIM,ideal(t)))};
+const power=(t,phi)=>{const s=sunAt(t);if(s.el<=0)return 0;const p=phi*D2R;return Math.max(0,-Math.sin(p)*s.y+Math.cos(p)*s.z)};
+const today=new Date();setDay(today.getFullYear(),today.getMonth()+1,today.getDate());
+let mode='track',T=Math.round(DAY.noon*4)/4,phi=0;
+/* Our MicroPython controller, ported line for line. Servo 90° = panel flat; tilt phi = angle − 90 (top pair on the west side). */
+const CTRL={KP:12,DEADBAND:.02,DIRECTION:1,MIN:60,MAX:120,MAX_STEP:2,DT:.16};
+const G_SHADE=.45;   /* model: how strongly the cover cut-outs shade the pair facing away from the light */
+function ldrRaw(t,ph){const S=sunAt(t),s=Math.max(0,Math.sin(S.el*D2R)),up=S.el>0?Math.min(1,s*3):0,base=power(t,ph)*up,amb=.04*Math.max(0,Math.min(1,(S.el+6)/6));
+ const sh=G_SHADE*Math.sin((ideal(t)-ph)*D2R),k=62000/(1+G_SHADE);return{top:k*(amb*(1+G_SHADE)+base*(1+sh)),bot:k*(amb*(1+G_SHADE)+base*(1-sh))}}
+function ctrlCore(c,error,lit){
+ if(!lit){c.status='TOO DARK';return}
+ if(Math.abs(error)<=CTRL.DEADBAND){c.status='HOLDING';return}
+ let step=CTRL.DIRECTION*CTRL.KP*error;step=Math.max(-CTRL.MAX_STEP,Math.min(CTRL.MAX_STEP,step));
+ const na=Math.max(CTRL.MIN,Math.min(CTRL.MAX,c.angle+step));
+ if(na===c.angle)c.status='AT LIMIT';else{c.status=step>0?'INCREASING':'DECREASING';c.angle=na}}
+function ctrlStep(c,t){const r=ldrRaw(t,c.angle-90);c.t=r.top;c.b=r.bot;c.err=(r.top-r.bot)/Math.max(r.top+r.bot,1);ctrlCore(c,c.err,r.top+r.bot>=1000)}
+function simulate(){const out=[],c={angle:90},h=CTRL.DT/3600;let next=DAY.t0;
+ for(let t=DAY.t0;t<=DAY.t1+1e-6;t+=h){ctrlStep(c,t);if(t>=next-1e-9){out.push([t,c.angle-90]);next+=.01}}return out}
+let sim=simulate();
+const phiAt=t=>sim[Math.min(sim.length-1,Math.max(0,Math.round((t-DAY.t0)/0.01)))][1];
+let ctrl={angle:90,status:'HOLDING',err:0,t:0,b:0},acc=0;
+const hhmm=t=>{const h=Math.floor(t),m=Math.floor((t-h)*60+1e-6);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const hourTicks=(n)=>{const a=[],step=n?3:2;for(let h=Math.ceil(DAY.t0);h<=Math.floor(DAY.t1);h++)if(h%step===0)a.push(h);return a};
+
+/* ---------- hero rig ---------- */
+const CX=-31,CY=63.1,AH=52,SR=210;        // axle centre (mm) and sun-arc radius
+let rig,panel,sunLight,sunBall,sunHit,hemi,sunPath,dragging=false,hinted=false;const ldrs=[];
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function hardware(){
+ const steel=new THREE.MeshStandardMaterial({color:0xb9bdc4,metalness:.85,roughness:.3}),black=new THREE.MeshStandardMaterial({color:0x1c1c1e,metalness:.6,roughness:.35}),hole=new THREE.MeshBasicMaterial({color:0x050505});
+ const head=new THREE.CylinderGeometry(2.75,2.75,3,28);head.translate(0,1.5,0);
+ const sock=new THREE.CylinderGeometry(1.3,1.3,.2,6);sock.translate(0,3.01,0);
+ const nutG=new THREE.CylinderGeometry(3.18,3.18,2.4,6);nutG.translate(0,1.2,0);
+ const stub=new THREE.CylinderGeometry(1.45,1.45,2.2,16);stub.translate(0,3.4,0);
+ const up=V3(0,1,0);
+ const orient=(o,pos,dir)=>{o.position.copy(pos);o.quaternion.setFromUnitVectors(up,dir.clone().normalize());return o};
+ return{
+  screw(pos,dir){const g=new THREE.Group();const h=new THREE.Mesh(head,black);h.castShadow=true;g.add(h,new THREE.Mesh(sock,hole));return orient(g,pos,dir)},
+  nut(pos,dir){const g=new THREE.Group();const n=new THREE.Mesh(nutG,steel);n.castShadow=true;g.add(n,new THREE.Mesh(stub,steel));return orient(g,pos,dir)},
+  rod(a,b,r=1.5){const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),16),steel);m.castShadow=true;return orient(m,a.clone().add(b).multiplyScalar(.5),d)},
+  steel,black}
+}
+/* find the surface around a hole by casting a ray just beside it, then seat the fastener there */
+function seat(kit,kind,targets,mesh,local,dirLocal,holeR,parent,last){
+ const w=mesh.localToWorld(V3(...local)),wd=V3(...dirLocal).transformDirection(mesh.matrixWorld);
+ const side=Math.abs(wd.z)<.9?V3(0,0,1).cross(wd).normalize():V3(1,0,0).cross(wd).normalize();
+ const off=side.multiplyScalar(holeR+.9),rc=new THREE.Raycaster(w.clone().add(off).add(wd.clone().multiplyScalar(120)),wd.clone().negate(),0,240);
+ const hits=rc.intersectObjects(targets).filter(h=>h.face&&h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(wd)>.9);
+ const hit=last?hits[hits.length-1]:hits[0];if(!hit)return;
+ const p=hit.point.sub(off);parent.worldToLocal(p);const pd=wd.clone();if(parent!==rig.sc){const q=parent.getWorldQuaternion(new THREE.Quaternion()).invert();pd.applyQuaternion(q)}
+ parent.add(kit[kind](p,pd));
+}
+function buildPath(){if(!sunPath)return;const pts=[];DAY.path=[];
+ for(let t=DAY.t0;t<=DAY.t1+1e-6;t+=.02){const s=sunAt(t);const v=V3(CX+SR*s.x,CY+SR*s.y,AH+SR*s.z);DAY.path.push({t,v});if(s.el>-.5)pts.push(v)}
+ sunPath.geometry.dispose();sunPath.geometry=new THREE.BufferGeometry().setFromPoints(pts);sunPath.computeLineDistances()}
+function buildRig(P){
+ rig=view($('#rig'),{shadow:true});$('#rigload').remove();
+ const{sc,cam,ctl,r}=rig;const narrow=innerWidth<700;
+ cam.fov=38;cam.updateProjectionMatrix();
+ const right=V3(.778,.629,0),tgt=V3(CX+15,CY-20,narrow?95:118).sub(right.clone().multiplyScalar(narrow?0:110));
+ ctl.target.copy(tgt);cam.position.copy(tgt).add(V3(narrow?470:390,narrow?-580:-480,narrow?90:60));
+ ctl.maxDistance=1400;ctl.minDistance=160;ctl.maxPolarAngle=Math.PI*.495;
+ hemi=new THREE.HemisphereLight(0xffffff,0x9a9a96,.7);sc.add(hemi);
+ sunLight=new THREE.DirectionalLight(0xffffff,1);sunLight.castShadow=true;sunLight.shadow.mapSize.set(2048,2048);sunLight.shadow.bias=-.0004;
+ Object.assign(sunLight.shadow.camera,{left:-190,right:190,top:190,bottom:-190,near:10,far:900});sunLight.target.position.set(CX,CY,0);sc.add(sunLight,sunLight.target);
+ /* sun, its glow, a big invisible grab target, and the dashed path it rides on */
+ sunBall=new THREE.Group();sc.add(sunBall);
+ sunBall.add(new THREE.Mesh(new THREE.SphereGeometry(13,32,16),new THREE.MeshBasicMaterial({color:0xff4d00})));
+ for(const[rr,o]of[[20,.22],[30,.1]])sunBall.add(new THREE.Mesh(new THREE.SphereGeometry(rr,32,16),new THREE.MeshBasicMaterial({color:0xff4d00,transparent:true,opacity:o,depthWrite:false})));
+ sunHit=new THREE.Mesh(new THREE.SphereGeometry(42,12,8),new THREE.MeshBasicMaterial({visible:false}));sunBall.add(sunHit);
+ sunPath=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xff4d00,dashSize:4,gapSize:6,transparent:true,opacity:.55}));sc.add(sunPath);buildPath();
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:dark()?.5:.16}));floor.receiveShadow=true;sc.add(floor);
+ const grid=new THREE.GridHelper(1200,60,0x888888,0x888888);grid.rotation.x=Math.PI/2;grid.position.set(0,20,.1);grid.material.transparent=true;grid.material.opacity=dark()?.12:.18;sc.add(grid);
+ const M=(c,ro=.6)=>new THREE.MeshStandardMaterial({color:c,roughness:ro,metalness:.02,side:THREE.DoubleSide});
+ const add=(name,m,par,pos,rot)=>{const o=new THREE.Mesh(geo(P[name]),m);o.castShadow=o.receiveShadow=true;o.position.set(...pos);if(rot)o.rotation.set(...rot);par.add(o);return o};
+ const W=M(0xeeeeea,.7),G=M(0x2a2a2a,.55),O=M(0xff4d00,.5);
+ /* fixed frame: plate, the two uprights on their hole pairs */
+ const plate=add('Base Plate',W,sc,[0,0,0]);
+ const stand=add('Stand',G,sc,[-108.6,CY,52],[0,0,Math.PI/2]);
+ const smount=add('Servo Mount',G,sc,[41.4,CY,59],[0,0,Math.PI/2]);
+ /* SG90-style micro servo seated in the mount window, shaft on the tilt axis */
+ const sv=M(0x2f5fd0,.35),servo=new THREE.Group();servo.position.set(0,CY,0);sc.add(servo);
+ const box=(sx,sy,sz,x,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);b.position.set(x,0,z);b.castShadow=true;servo.add(b);return b};
+ box(22.5,12.2,22.8,47.25,46.1,sv);box(2.5,12.2,32.2,40.15,46.1,sv);
+ const boss=new THREE.Mesh(new THREE.CylinderGeometry(5.9,5.9,4,28),sv);boss.rotation.z=Math.PI/2;boss.position.set(34,0,AH);servo.add(boss);
+ const spl=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,2.5,16),M(0xf2f2f2,.4));spl.rotation.z=Math.PI/2;spl.position.set(30.8,0,AH);servo.add(spl);
+ /* moving frame: everything on the panel side of the axle */
+ panel=new THREE.Group();panel.position.set(CX,CY,AH);sc.add(panel);
+ const hb=add('Panel Holder - Base',W,panel,[0,0,8]),cv=add('Panel Holder - Cover',G,panel,[0,0,8]);
+ const pm1=add('Pivot Mount - Pivot Mount',O,panel,[-33.5,0,6.5],[Math.PI,0,0]),pm2=add('Pivot Mount - Pivot Mount',O,panel,[33.5,0,6.5],[Math.PI,0,0]);
+ const gwrap=new THREE.Group();gwrap.position.set(61,0,0);gwrap.rotation.y=-Math.PI/2;panel.add(gwrap);const grip=add('Gripper',O,gwrap,[0,0,0],[0,0,Math.PI/2]);
+ const c2=document.createElement('canvas');c2.width=512;c2.height=320;const g=c2.getContext('2d');g.fillStyle='#0b1220';g.fillRect(0,0,512,320);
+ g.strokeStyle='#8fa3c8';g.globalAlpha=.35;g.lineWidth=2;for(let x=0;x<=512;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,320);g.stroke()}for(let y=0;y<=320;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}
+ g.globalAlpha=.12;for(let x=8;x<512;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,320);g.stroke()}
+ const kit0=new THREE.MeshStandardMaterial({color:0xc9ccd2,metalness:.9,roughness:.3});
+ const tex=new THREE.CanvasTexture(c2);tex.encoding=THREE.sRGBEncoding;
+ const cell=new THREE.Mesh(new THREE.BoxGeometry(118,68,1.2),new THREE.MeshStandardMaterial({map:tex,roughness:.15,metalness:.4}));cell.position.z=17.3;cell.castShadow=true;panel.add(cell);
+ /* four LDRs (GL5528-style, 5 mm) on the corner pads, poking up through the cover cut-outs */
+ const lc=document.createElement('canvas');lc.width=lc.height=128;const q=lc.getContext('2d');
+ q.fillStyle='#efe5cf';q.fillRect(0,0,128,128);q.fillStyle='#8a8f98';q.fillRect(0,14,128,10);q.fillRect(0,104,128,10);
+ q.strokeStyle='#c8462a';q.lineWidth=7;q.beginPath();q.moveTo(14,30);for(let i=0;i<6;i++){const x=14+i*20;q.lineTo(x,i%2?98:30);q.lineTo(x+20,i%2?98:30)}q.stroke();
+ const ltex=new THREE.CanvasTexture(lc);ltex.encoding=THREE.sRGBEncoding;
+ const ldrG=new THREE.CylinderGeometry(2.55,2.55,2.2,32);ldrG.rotateX(Math.PI/2);ldrG.translate(0,0,1.1);
+ for(const[x,y]of[[60,35],[-60,35],[60,-35],[-60,-35]]){
+  const side=new THREE.MeshStandardMaterial({color:0xe8dcc2,roughness:.5}),top=new THREE.MeshStandardMaterial({map:ltex,roughness:.18,emissive:0xff6a1a,emissiveIntensity:0});
+  const m=new THREE.Mesh(ldrG,[side,top,side]);m.position.set(x,y,20);m.castShadow=true;panel.add(m);
+  for(const lx of[-2,2]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,1.6,8),kit0);leg.rotation.x=Math.PI/2;leg.position.set(x+lx,y,19.2);panel.add(leg)}
+  ldrs.push({m,top,isTop:y<0})}
+ /* fasteners */
+ sc.updateMatrixWorld(true);const kit=hardware();
+ for(const s of[-1,1]){seat(kit,'nut',[stand],stand,[16.5*s,0,0],[0,0,1],1.6,sc,1);seat(kit,'nut',[smount],smount,[16.5*s,-5,0],[0,0,1],1.6,sc,1)}
+ for(const pm of[pm1,pm2])for(const s of[-1,1])seat(kit,'nut',[pm],pm,[11*s,0,0],[0,0,1],1.6,panel,1);
+ for(const s of[-1,1])seat(kit,'screw',[grip],grip,[10.5*s,0,0],[0,0,1],1.1,gwrap);
+ for(const z of[31,59])sc.add(kit.screw(V3(38.9,CY,z),V3(-1,0,0)));
+ /* axle hardware: bearing in the stand, bolt through to the first pivot, pin from the servo horn through the second */
+ const brg=new THREE.Mesh(new THREE.CylinderGeometry(7.9,7.9,5,32),kit.steel);brg.rotation.z=Math.PI/2;brg.position.set(-104.6,CY,AH);sc.add(brg);
+ const race=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,5.2,24),new THREE.MeshStandardMaterial({color:0x6a6e75,metalness:.7,roughness:.4}));race.rotation.z=Math.PI/2;race.position.copy(brg.position);sc.add(race);
+ sc.add(kit.rod(V3(-113.6,CY,AH),V3(-47,CY,AH)),kit.screw(V3(-113.6,CY,AH),V3(-1,0,0)));
+ panel.add(kit.nut(V3(-18,0,0),V3(1,0,0)),kit.rod(V3(16,0,0),V3(50.5,0,0)),kit.nut(V3(18,0,0),V3(-1,0,0)));
+ /* drag the sun */
+ const el=r.domElement,rc=new THREE.Raycaster(),ndc=new THREE.Vector2();
+ const ray=e=>{const b=el.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);rc.setFromCamera(ndc,cam)};
+ const overSun=e=>{ray(e);return rc.intersectObject(sunHit).length>0};
+ const moveSun=e=>{ray(e);const asp=el.clientWidth/el.clientHeight;let best=null,bd=1e9;const q=new THREE.Vector3();
+  for(const p of DAY.path){q.copy(p.v).project(cam);const dd=((q.x-ndc.x)*asp)**2+(q.y-ndc.y)**2;if(dd<bd){bd=dd;best=p.t}}
+  if(best!==null){T=best;$('#time').value=T}};
+ el.addEventListener('pointerdown',e=>{if(!overSun(e))return;e.stopImmediatePropagation();e.preventDefault();dragging=true;ctl.enabled=false;setPlaying(false);el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';
+  if(!hinted){hinted=true;$('#hint').style.opacity=0}},{capture:true});
+ el.addEventListener('pointermove',e=>{if(dragging){moveSun(e);return}el.style.cursor=overSun(e)?'grab':''});
+ const end=e=>{if(!dragging)return;dragging=false;ctl.enabled=true;el.style.cursor='';try{el.releasePointerCapture(e.pointerId)}catch(_){}};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.style.touchAction='none';
+ rig.tick=tick;ctrl.angle=90+phiAt(T);phi=mode==='fixed'?0:ctrl.angle-90;update();
+}
+function serial(r){const v=x=>(x*3.3/65535).toFixed(3)+' V',e=(r.top-r.bot)/Math.max(r.top+r.bot,1);
+ $('#s-top').querySelector('b').textContent=v(r.top);$('#s-top').querySelector('i').style.width=Math.min(100,r.top/620)+'%';
+ $('#s-bot').querySelector('b').textContent=v(r.bot);$('#s-bot').querySelector('i').style.width=Math.min(100,r.bot/620)+'%';
+ $('#s-err').querySelector('b').textContent=(e>=0?'+':'')+e.toFixed(4);$('#s-ang').querySelector('b').textContent=(phi+90).toFixed(1);
+ const st=mode==='fixed'?'FIXED AT 90':(ctrl.status||'HOLDING');$('#s-stat').textContent=st;$('#s-stat').className='lf'+(/ING$/.test(st)&&st!=='HOLDING'?' mv':'')}
+function update(){
+ const S=sunAt(T),elv=S.el;
+ $('#clock').textContent=hhmm(T);
+ const pw=power(T,phi);$('#r-sun').textContent=Math.round(elv)+'°';$('#r-tilt').textContent=(phi>0.5?'+':'')+Math.round(phi)+'°';$('#r-pow').textContent=Math.round(pw*100)+'%';
+ drawChart();if(!rig){serial(ldrRaw(T,phi));return}
+ const s=Math.max(0,Math.sin(elv*D2R));
+ sunBall.position.set(CX+SR*S.x,CY+SR*S.y,AH+SR*S.z);sunBall.visible=elv>-1.5;sunLight.position.set(CX+600*S.x,CY+600*S.y,Math.max(25,600*S.z));
+ sunLight.intensity=.35+s*.85;sunLight.color.setHSL(.07,1-.85*s,.55+.4*s);hemi.intensity=.45+s*.35;
+ panel.rotation.x=phi*D2R;
+ /* LDR glow and the serial line the Pico would print */
+ const r=mode==='fixed'||!ctrl.t?ldrRaw(T,phi):{top:ctrl.t,bot:ctrl.b};
+ ldrs.forEach(l=>{const v=(l.isTop?r.top:r.bot)/62000;l.top.emissiveIntensity=Math.min(1,v)*.9});
+ serial(r)
+}
+/* the controller runs in day time: one loop every 0.16 s of the day, so it can lag when the sun is dragged fast */
+let playing=false,last=0,shownT=-1,shownPhi=-999;
+function tick(now){const dt=Math.min(50,now-last)/1000;last=now;const T0=T;let simSec=dt;
+ if(playing&&!dragging){T+=dt*.8;simSec=dt*.8*3600;if(T>=DAY.t1){T=DAY.t0}$('#time').value=T}
+ if(mode==='fixed'){phi=0}
+ else{acc+=simSec;let n=Math.floor(acc/CTRL.DT);acc-=n*CTRL.DT;if(n>40000){n=40000;acc=0}
+  const wrap=T<T0;for(let i=1;i<=n;i++)ctrlStep(ctrl,wrap?T:T0+(T-T0)*i/n);phi=ctrl.angle-90}
+ if(Math.abs(T-shownT)>1e-4||Math.abs(phi-shownPhi)>.01||n0!==ctrl.status){n0=ctrl.status;shownT=T;shownPhi=phi;update()}}
+let n0='';
+function setPlaying(v){playing=v;const b=$('#play');b.setAttribute('aria-pressed',v);b.innerHTML=v?PAUSE:PLAY;b.setAttribute('aria-label',v?'Pause':'Play day')}
+$('#time').addEventListener('input',e=>{T=+e.target.value;setPlaying(false);if(!rig){phi=mode==='fixed'?0:phiAt(T);update()}});
+$('#play').addEventListener('click',()=>setPlaying(!playing));
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!rig)phi=mode==='fixed'?0:phiAt(T);update()}));
+let gainRaf=0;$('#gain').addEventListener('input',e=>{CTRL.KP=+e.target.value;$('#kv').textContent='Kp '+CTRL.KP;cancelAnimationFrame(gainRaf);gainRaf=requestAnimationFrame(()=>{sim=simulate();bars();drawChart();typeof compare==='function'&&compare()})});
+
+/* ---------- day chart ---------- */
+const svg=$('#csvg');
+function series(f){const a=[];for(let t=DAY.t0;t<=DAY.t1+1e-4;t+=0.05)a.push([t,f(t)]);return a}
+function energy(f){let e=0;for(let t=DAY.t0;t<DAY.t1;t+=0.01)e+=f(t)*0.01;return e}
+function drawChart(){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const n=W<520,L=n?34:44,R=22,Tp=10,B=28;
+ const x=t=>L+(t-DAY.t0)/(DAY.t1-DAY.t0)*(W-L-R),y=v=>Tp+(1-v)*(H-Tp-B);
+ const d=a=>a.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
+ const idealS=series(t=>power(t,target(t))),fixed=series(t=>power(t,0)),ctrl=series(t=>power(t,phiAt(t)));
+ let s='';for(const v of[0,.25,.5,.75,1])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v*100}</text>`;
+ for(const h of hourTicks(n))s+=`<text x="${x(h)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mute)">${String(h).padStart(2,'0')}:00</text>`;
+ s+=`<path d="M${x(DAY.t0)} ${y(0)}${d(idealS).replace('M','L')}L${x(DAY.t1)} ${y(0)}Z" fill="var(--sun)" opacity=".08"/>`;
+ s+=`<path d="${d(fixed)}" fill="none" stroke="var(--mute)" stroke-width="1.5"/><path d="${d(idealS)}" fill="none" stroke="var(--sun)" stroke-width="2"/><path d="${d(ctrl)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ s+=`<line x1="${x(T)}" x2="${x(T)}" y1="${Tp}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="2 3"/><rect x="${x(T)-5}" y="${y(power(T,phi))-5}" width="10" height="10" fill="var(--sun)"/>`;
+ svg.innerHTML=s}
+new ResizeObserver(drawChart).observe(svg);
+function bars(){const ef=energy(t=>power(t,0)),ei=energy(t=>power(t,target(t))),ec=energy(t=>power(t,phiAt(t)));
+ const rows=[['Ideal, same ±30° range',ei,'var(--sun)'],['Apex, Kp '+CTRL.KP,ec,'var(--ink)'],['Fixed flat',ef,'var(--mute)']];
+ $('#bars').innerHTML=rows.map(([l,e,c])=>`<div><span>${l}</span><span class="num">${(e/ef*100).toFixed(0)}</span><div class="bar"><i style="width:${e/ei*100}%;background:${c}"></i></div></div>`).join('');
+ $('#gainpct').innerHTML=Math.round((ec/ef-1)*100)+'<sup>%</sup>'}
+bars();update();
+/* ---------- digital twin vs real: a lamp step test ---------- */
+let real=null,fit=null;
+const scn={start:70,lamp:110,g:.45};
+function stepTest(start,lamp,g,n){const c={angle:start},out=[];
+ for(let k=0;k<=n;k++){const e=g*Math.sin((lamp-c.angle)*D2R);out.push({k,a:c.angle,e});ctrlCore(c,e,true)}return out}
+function parseLog(txt){const rows=[];let bad=0,csv=false;
+ for(const raw of txt.split(/\r?\n/)){const line=raw.trim();if(!line)continue;
+  const m=line.match(/ANGLE:\s*([-\d.]+)/i);
+  if(m){const e=line.match(/ERROR:\s*([-+\d.]+)/i),st=line.split('|').pop().trim();rows.push({a:+m[1],e:e?+e[1]:null,st});continue}
+  const c=line.split(/[,;\t ]+/).map(Number);if(c.length>=2&&isFinite(c[0])&&isFinite(c[1])){csv=true;rows.push({t:c[0],a:c[1],e:null,st:''});continue}
+  if(/calibrat|illuminate|tracking|offset/i.test(line))continue;bad++}
+ return{rows,bad,csv}}
+function stats(ser,per,final0){if(ser.length<2)return null;const a=ser.map(r=>r.a),t=ser.map((r,i)=>r.t??i*per);
+ const n=a.length,a0=a[0],fin=final0??a.slice(-Math.min(5,n)).reduce((s,v)=>s+v,0)/Math.min(5,n),d=fin-a0;
+ let moves=0;for(let i=1;i<n;i++)if(a[i]!==a[i-1])moves++;
+ const dur=t[n-1]-t[0],res={moves:dur>0?moves/dur*60:NaN,final:fin,ferr:ser[n-1].e};
+ if(Math.abs(d)<1){res.rise=res.over=res.settle=NaN;return res}
+ const at=f=>{for(let i=0;i<n;i++)if((a[i]-a0)/d>=f)return t[i];return NaN};res.rise=at(.9)-at(.1);
+ let pk=0;for(const v of a)pk=Math.max(pk,(v-a0)/d);res.over=Math.max(0,(pk-1)*100);
+ let ls=t[0];for(let i=0;i<n;i++)if(Math.abs(a[i]-fin)>2)ls=t[i];res.settle=ls-t[0];return res}
+function fitLamp(rows){const n=rows.length;let best=null;const start=rows[0].a;
+ const fin=rows.slice(-5).reduce((s,r)=>s+r.a,0)/Math.min(5,n);
+ for(let lamp=fin-20;lamp<=fin+20;lamp+=.5)for(let g=.05;g<=1.5;g+=.05){const sim=stepTest(start,lamp,g,n-1);let e=0;
+  for(let i=0;i<n;i++)e+=(rows[i].a-sim[i].a)**2;e=Math.sqrt(e/n);if(!best||e<best.e)best={lamp,g,e}}return best}
+const f1=(v,d=1,u='')=>isFinite(v)?v.toFixed(d)+u:'—';
+function compare(){
+ const per=Math.max(.02,+$('#tper').value||.16);
+ const n=real?real.length-1:Math.ceil(12/per);
+ const start=real?real[0].a:scn.start,lamp=real&&fit?fit.lamp:scn.lamp,g=real&&fit?fit.g:scn.g;
+ const tw=stepTest(start,lamp,g,n).map(r=>({...r,t:real&&real[0].t!==undefined?real[r.k].t-real[0].t:r.k*per}));
+ const rs=real?real.map((r,i)=>({...r,t:r.t!==undefined?r.t-real[0].t:i*per})):null;
+ const A=stats(tw,per),B=rs?stats(rs,per):null;
+ const rms=rs?Math.sqrt(rs.reduce((s,r,i)=>s+(r.a-tw[i].a)**2,0)/rs.length):NaN;
+ const rowsH=[['Start → final angle',`${f1(start,0,'°')} → ${f1(A.final,1,'°')}`,B?`${f1(rs[0].a,0,'°')} → ${f1(B.final,1,'°')}`:'—'],
+  ['Rise time, 10–90 %',f1(A.rise,2,' s'),B?f1(B.rise,2,' s'):'—'],['Overshoot',f1(A.over,0,' %'),B?f1(B.over,0,' %'):'—'],
+  ['Settling time, ±2°',f1(A.settle,2,' s'),B?f1(B.settle,2,' s'):'—'],['Final error e',isFinite(A.ferr)?(A.ferr>=0?'+':'')+A.ferr.toFixed(3):'—',B&&B.ferr!=null&&isFinite(B.ferr)?(B.ferr>=0?'+':'')+B.ferr.toFixed(3):'—'],
+  ['Servo moves per minute',f1(A.moves,0),B?f1(B.moves,0):'—'],['Twin vs. real, RMS','',rs?f1(rms,2,'°'):'—']];
+ $('#cmpb').innerHTML=rowsH.map(([a,b,c])=>`<tr><td>${a}</td><td>${b}</td><td class="${c==='—'?'na':'r'}">${c}</td></tr>`).join('');
+ drawTwin(tw,rs,lamp)}
+const tsvg=$('#tsvg');let lastTw=null;
+function drawTwin(tw,rs,lamp){if(tw)lastTw={tw,rs,lamp};else if(lastTw)({tw,rs,lamp}=lastTw);else return;
+ const W=tsvg.clientWidth,H=tsvg.clientHeight;if(!W)return;const n=W<520,L=n?38:46,R=22,Tp=12,B=30;
+ const tmax=Math.max(tw[tw.length-1].t,rs?rs[rs.length-1].t:0)||1;
+ const all=[...tw.map(r=>r.a),...(rs?rs.map(r=>r.a):[]),lamp].filter(isFinite);let lo=Math.min(...all,60)-4,hi=Math.max(...all,120)+4;lo=Math.max(lo,30);hi=Math.min(hi,150);
+ const x=t=>L+t/tmax*(W-L-R),y=v=>Tp+(1-(v-lo)/(hi-lo))*(H-Tp-B);
+ let s='';const step=hi-lo>60?30:15;for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}°</text>`;
+ const tstep=tmax>30?10:tmax>12?5:2;for(let t=0;t<=tmax+1e-6;t+=tstep)s+=`<text x="${x(t)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--mute)">${t}s</text>`;
+ for(const v of[60,120])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mute)" stroke-dasharray="1 4"/>`;
+ s+=`<text x="${W-R}" y="${y(120)-6}" text-anchor="end" font-size="11" fill="var(--mute)">servo limit</text>`;
+ s+=`<line x1="${L}" x2="${W-R}" y1="${y(lamp)}" y2="${y(lamp)}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+ s+=`<path d="${tw.map((r,i)=>(i?'L':'M')+x(r.t).toFixed(1)+' '+y(r.a).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ if(rs){const pts=rs.length>500?rs.filter((_,i)=>i%Math.ceil(rs.length/500)===0):rs;s+=pts.map(r=>`<circle cx="${x(r.t).toFixed(1)}" cy="${y(r.a).toFixed(1)}" r="3" fill="var(--sun)"/>`).join('')}
+ tsvg.innerHTML=s}
+new ResizeObserver(()=>drawTwin()).observe(tsvg);
+function loadText(txt,save){const{rows,bad}=parseLog(txt);const msg=$('#tmsg');
+ if(rows.length<3){real=null;fit=null;msg.textContent=txt.trim()?'Could not read enough lines. Paste the ANGLE lines the Pico prints.':'No real data loaded yet.';$('#fitnote').textContent='Twin only: set the test above, or load a real log to fit the lamp angle and G to it.';compare();return}
+ real=rows;fit=fitLamp(rows);
+ msg.textContent=`Loaded ${rows.length} readings`+(bad?`, skipped ${bad} other line${bad>1?'s':''}`:'')+'.';
+ $('#fitnote').textContent=`Fitted to your log: lamp at ${fit.lamp.toFixed(1)}°, G = ${fit.g.toFixed(2)}. The sliders set the twin-only test.`;
+ if(save)try{localStorage.setItem('apex-serial',txt.slice(0,500000))}catch(_){}
+ compare()}
+for(const[id,k,u,d]of[['sc-start','start','°',0],['sc-lamp','lamp','°',0],['sc-g','g','',2]])$('#'+id).addEventListener('input',e=>{scn[k]=+e.target.value;$('#sv-'+id.slice(3)).textContent=scn[k].toFixed(d)+u;compare()});
+$('#tper').addEventListener('change',()=>{if(real)fit=fitLamp(real);compare()});
+$('#tgo').addEventListener('click',()=>loadText($('#tcsv').value,true));
+$('#tfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('#tcsv').value=t;loadText(t,true)});e.target.value=''});
+$('#tclear').addEventListener('click',()=>{$('#tcsv').value='';try{localStorage.removeItem('apex-serial')}catch(_){}loadText('',false)});
+function syncDay(){const tm=$('#time');tm.min=DAY.t0;tm.max=DAY.t1;if(T<DAY.t0||T>DAY.t1)T=Math.round(DAY.noon*4)/4;tm.value=T;
+ $('#ticks').innerHTML=hourTicks(false).map(h=>`<span>${String(h).padStart(2,'0')}</span>`).join('');
+ $('#dayinfo').textContent=`Sun up ${hhmm(DAY.rise)}–${hhmm(DAY.set)} · peak ${Math.round(DAY.maxEl)}°`;
+ $('#date').value=`${DAY.y}-${String(DAY.m).padStart(2,'0')}-${String(DAY.d).padStart(2,'0')}`}
+$('#date').addEventListener('change',e=>{const p=e.target.value.split('-').map(Number);if(p.length!==3||!p[0])return;
+ setDay(p[0],p[1],p[2]);sim=simulate();syncDay();ctrl.angle=90+phiAt(T);phi=mode==='fixed'?0:ctrl.angle-90;buildPath();bars();compare();update()});
+syncDay();bars();update();
+try{const saved=localStorage.getItem('apex-serial');if(saved){$('#tcsv').value=saved;loadText(saved,false)}else compare()}catch(_){compare()}
+
+
+/* ---------- parts bench ---------- */
+let pv,pmesh,pmat,spin=true;
+function buildBench(P){
+ pv=view($('#pview'));pv.sc.add(new THREE.HemisphereLight(0xffffff,0x777777,.8));const dl=new THREE.DirectionalLight(0xffffff,.75);dl.position.set(200,-300,400);pv.sc.add(dl);
+ pmat=mat(0xff4d00,.55);
+ const order=Object.keys(ROLE),names=Object.keys(P).sort((a,b)=>order.indexOf(NAME(a))-order.indexOf(NAME(b)));
+ const sz=p=>p.bb[1].map((v,i)=>v-p.bb[0][i]);
+ $('#plist').innerHTML='';
+ names.forEach(n=>{const b=document.createElement('button');b.append(NAME(n));const sp=document.createElement('span');sp.textContent=Math.round(Math.max(...sz(P[n])))+' mm';b.append(sp);b.dataset.n=n;b.addEventListener('click',()=>show(n));$('#plist').append(b)});
+ function show(n){document.querySelectorAll('#plist button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===n));
+  if(pmesh){pv.sc.remove(pmesh);pmesh.geometry.dispose()}const p=P[n],g=geo(p);g.computeBoundingSphere();
+  const c=g.boundingSphere.center;g.translate(-c.x,-c.y,-c.z);pmesh=new THREE.Mesh(g,pmat);pv.sc.add(pmesh);
+  const r=g.boundingSphere.radius;pv.cam.position.set(r*2.3,-r*2.7,r*1.6);pv.ctl.target.set(0,0,0);pv.cam.near=r/50;pv.cam.far=r*50;pv.cam.updateProjectionMatrix();
+  $('#pname').textContent=NAME(n);$('#pdims').textContent=sz(p).map(v=>v.toFixed(1)).join(' × ')+' mm';$('#prole').textContent=ROLE[NAME(n)]||''}
+ pv.tick=()=>{if(spin&&pmesh)pmesh.rotation.z+=.005};show(names[0]);
+}
+$('#wire').addEventListener('click',e=>{if(!pmat)return;pmat.wireframe=!pmat.wireframe;e.currentTarget.setAttribute('aria-pressed',pmat.wireframe)});
+$('#spin').addEventListener('click',e=>{spin=!spin;e.currentTarget.setAttribute('aria-pressed',spin)});
+
+/* ---------- print lab ---------- */
+const TC=['#ff4d00','#ff9a66','#4d7cff','#9db4ff','#efefec','#2fd3b8','#6d6d6a'];
+let gv,glayers=[],gN=35,gplay=false,gprog=1;
+function buildPrint(G){
+ gv=view($('#gview'),{bg:0x0c0c0c});gv.cam.position.set(125,-130,200);gv.ctl.target.set(125,100,0);
+ const bed=new THREE.Mesh(new THREE.PlaneGeometry(250,210),new THREE.MeshBasicMaterial({color:0x1a1a1a}));bed.position.set(125,105,-.05);gv.sc.add(bed);
+ const grid=new THREE.GridHelper(250,25,0x2e2e2e,0x2e2e2e);grid.rotation.x=Math.PI/2;grid.position.set(125,105,0);gv.sc.add(grid);
+ const col=TC.map(c=>new THREE.Color(c));
+ G.layers.forEach((L,k)=>{const s=b64(L.s,Uint16Array),t=b64(L.t,Uint8Array),n=t.length,pos=new Float32Array(n*6),cl=new Float32Array(n*6),z=G.z[k];
+  for(let i=0;i<n;i++){pos.set([s[i*4]/20,s[i*4+1]/20,z,s[i*4+2]/20,s[i*4+3]/20,z],i*6);const c=col[t[i]]||col[6];cl.set([c.r,c.g,c.b,c.r,c.g,c.b],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(cl,3));
+  const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true}));m.userData.n=n*2;gv.sc.add(m);glayers.push(m)});
+ $('#glayer').max=glayers.length;
+ $('#legend').innerHTML=G.types.map((t,i)=>`<span><i style="background:${TC[i]}"></i>${t.replace(/[<>&]/g,'')}</span>`).join('');
+ gv.tick=()=>{if(!gplay)return;gprog+=.012;if(gprog>=1){gprog=0;gN++;if(gN>glayers.length)gN=1;$('#glayer').value=gN}showLayers()};showLayers();
+}
+function showLayers(){glayers.forEach((m,i)=>{m.visible=i<gN;m.geometry.setDrawRange(0,i===gN-1&&gplay?Math.floor(m.userData.n*gprog/2)*2:Infinity)});
+ $('#glab').textContent=`${gN} / ${glayers.length||35} · ${(gN*.2).toFixed(1)} mm`}
+$('#glayer').addEventListener('input',e=>{gN=+e.target.value;gprog=1;showLayers()});
+$('#gplay').addEventListener('click',e=>{const b=e.currentTarget;gplay=!gplay;if(gplay&&gN>=glayers.length){gN=1;gprog=0}b.setAttribute('aria-pressed',gplay);b.innerHTML=gplay?PAUSE:PLAY;b.setAttribute('aria-label',gplay?'Pause':'Play print');if(!gplay){gprog=1;showLayers()}});
+
+/* ---------- boot ---------- */
+if(!window.THREE){$('#rigload').textContent='3D library failed to load. Reload to try again.'}
+else{
+ getJSON('parts.json',(g,t)=>{$('#rigload').textContent=`Loading CAD… ${(g/1e6).toFixed(1)}${t?' / '+(t/1e6).toFixed(1):''} MB`})
+  .then(P=>{buildRig(P);buildBench(P);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setPlaying(true)}).catch(e=>{$('#rigload').textContent='Could not load the parts.'});
+ getJSON('gcode.json').then(buildPrint).catch(()=>{$('#gview').textContent='Could not load the toolpath.'});
+}
+}
+</script>
+</body>
+</html>
